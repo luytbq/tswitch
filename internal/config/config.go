@@ -14,7 +14,6 @@ const (
 
 	// Session sort modes.
 	SortRecent = "recent" // most recently attached first
-	SortName   = "name"
 	SortManual = "manual" // follow SessionOrder
 
 	// Main view modes.
@@ -47,7 +46,7 @@ type Settings struct {
 	PreviewMode string `yaml:"preview_mode"` // last-used preview toggle state; empty = capture
 	ViewMode    string `yaml:"view_mode"`    // grid | list
 	Theme       string `yaml:"theme"`
-	SortBy      string `yaml:"sort_by"` // recent | name | manual
+	SortBy      string `yaml:"sort_by"` // recent | manual
 	// PinCurrentFirst keeps the session the client is attached to at the top
 	// of the list regardless of sort mode. Pointer so an absent key can be
 	// told apart from an explicit false.
@@ -235,9 +234,9 @@ func (c *Config) fillDefaults() {
 		c.Settings.Theme = "default"
 	}
 	switch c.Settings.SortBy {
-	case SortRecent, SortName, SortManual:
+	case SortRecent, SortManual:
 	default:
-		// "activity" was the name this mode shipped under before it was wired up.
+		// Also catches modes dropped from older versions, "name" and "activity".
 		c.Settings.SortBy = SortRecent
 	}
 	if c.Settings.ViewMode != ViewList {

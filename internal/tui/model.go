@@ -2,8 +2,6 @@ package tui
 
 import (
 	"sort"
-	"strconv"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -413,10 +411,6 @@ func (m *Model) focusInitialSession() {
 // session this client is attached to to the top when pinning is on.
 func (m *Model) orderSessions(sessions []tmux.Session) []tmux.Session {
 	switch m.config.Settings.SortBy {
-	case config.SortName:
-		sort.SliceStable(sessions, func(i, j int) bool {
-			return naturalLess(sessions[i].Name, sessions[j].Name)
-		})
 	case config.SortManual:
 		sessions = m.applySavedSessionOrder(sessions)
 	default: // config.SortRecent
@@ -474,38 +468,6 @@ func (m *Model) pruneExpanded() {
 	}
 	m.config.PruneExpanded(live)
 }
-
-// naturalLess compares names case-insensitively with digit runs compared as
-// numbers, so session "2" sorts before "19" rather than after it.
-func naturalLess(a, b string) bool {
-	ar, br := []rune(strings.ToLower(a)), []rune(strings.ToLower(b))
-	i, j := 0, 0
-	for i < len(ar) && j < len(br) {
-		if isDigit(ar[i]) && isDigit(br[j]) {
-			si, sj := i, j
-			for i < len(ar) && isDigit(ar[i]) {
-				i++
-			}
-			for j < len(br) && isDigit(br[j]) {
-				j++
-			}
-			na, _ := strconv.Atoi(string(ar[si:i]))
-			nb, _ := strconv.Atoi(string(br[sj:j]))
-			if na != nb {
-				return na < nb
-			}
-			continue
-		}
-		if ar[i] != br[j] {
-			return ar[i] < br[j]
-		}
-		i++
-		j++
-	}
-	return len(ar)-i < len(br)-j
-}
-
-func isDigit(r rune) bool { return r >= '0' && r <= '9' }
 
 func (m *Model) loadWindows(sessionName string) error {
 	windows, err := m.tmux.ListWindows(sessionName)

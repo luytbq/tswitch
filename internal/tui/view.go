@@ -127,7 +127,7 @@ func (m *Model) renderHelp() string {
 	right := []helpSection{
 		{"View", []helpEntry{
 			{"v", "Card grid / tree list"},
-			{"s", "Sort: recent, name, manual"},
+			{"s", "Sort: recent or manual"},
 			{"h/l", "List: fold / unfold node"},
 			{"H/L", "List: fold / unfold all"},
 			{"tab", "Preview: capture / metadata"},

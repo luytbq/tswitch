@@ -8,7 +8,7 @@ A TUI for browsing and switching tmux sessions, windows and panes. It replaces t
 - Live preview of the focused pane, refreshed once a second
 - Fuzzy search across session and window names
 - Marks: pin anything to a single key and jump straight to it
-- Sort by most recent, by name, or in an order you arrange by hand
+- Sort by most recent, or in an order you arrange by hand
 - Create, rename and kill sessions and windows without leaving the switcher
 - Move a window to another session, or a pane into another window
 - Open any directory as a session through an fzf browser
@@ -82,7 +82,7 @@ Press `?` inside tswitch for the same list.
 | `Enter` or `Space` | Switch to whatever the cursor is on, and quit |
 | `Esc` | Back one level, or fold, or quit |
 | `v` | Switch between card grid and tree list |
-| `s` | Cycle the sort order |
+| `s` | Switch the sort order |
 | `H/L` | List: fold or unfold every session |
 | `J/K` | Move the focused item up or down (sort `manual` only) |
 | `m` then a key | Mark the focused item with that key |
@@ -110,15 +110,14 @@ In the grid, `H/J/K/L` all reorder, since the cursor moves with `h/j/k/l`.
 
 ## Sorting
 
-`s` cycles the session order and remembers the choice:
+`s` switches the session order and remembers the choice:
 
 | Mode | Order |
 |------|-------|
 | `recent` | most recently used first, the default |
-| `name` | by name, with digits compared as numbers, so `2` comes before `19` |
 | `manual` | the order you built with `J/K` |
 
-The session you are in sits at the top in every mode, and the cursor starts one row below it. Open the switcher, press `Enter`, and you are back where you came from. `J/K` only reorder in `manual` mode; in the other two tswitch tells you to press `s` first.
+The session you are in sits at the top in both modes, and the cursor starts one row below it. Open the switcher, press `Enter`, and you are back where you came from. `J/K` only reorder in `manual` mode; in `recent` tswitch tells you to press `s` first.
 
 ## Marks
 

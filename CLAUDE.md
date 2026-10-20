@@ -87,7 +87,7 @@ The grid walks the three-level state machine below. The tree list spans all thre
 
 ### Session Ordering
 
-`loadSessions` runs the list through `orderSessions`: `recent` (by `session_last_attached`, which tmux already sorts for us), `name` (`naturalLess`, so `2` sorts before `19`), or `manual` (`SessionOrder` from `state.yaml`). The session of the calling client is then pinned to the front unless `settings.pin_current_first` is false, and `initialFocusIndex` starts the cursor on the row *after* it — the one row the user will never pick is the one they are already in. Reorder keys refuse to act outside `manual` mode.
+`loadSessions` runs the list through `orderSessions`: `recent` (by `session_last_attached`, which tmux already sorts for us) or `manual` (`SessionOrder` from `state.yaml`). `fillDefaults` falls back to `recent` for any other value, which is what migrates a `state.yaml` still holding a mode that has since been dropped. The session of the calling client is then pinned to the front unless `settings.pin_current_first` is false, and `initialFocusIndex` starts the cursor on the row *after* it — the one row the user will never pick is the one they are already in. Reorder keys refuse to act outside `manual` mode.
 
 ### Navigation State Machine
 

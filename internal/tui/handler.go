@@ -842,12 +842,10 @@ func (m *Model) handleToggleView() (tea.Model, tea.Cmd) {
 // handleCycleSort rotates the session sort mode and re-sorts in place.
 func (m *Model) handleCycleSort() (tea.Model, tea.Cmd) {
 	switch m.config.Settings.SortBy {
-	case config.SortRecent:
-		m.config.Settings.SortBy = config.SortName
-	case config.SortName:
-		m.config.Settings.SortBy = config.SortManual
-	default:
+	case config.SortManual:
 		m.config.Settings.SortBy = config.SortRecent
+	default:
+		m.config.Settings.SortBy = config.SortManual
 	}
 	m.saveState()
 
