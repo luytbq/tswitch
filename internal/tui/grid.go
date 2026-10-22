@@ -171,14 +171,15 @@ func (g *Grid) SetFocusIndex(i int) {
 }
 
 // FocusFirstWhere moves focus to the first item satisfying match without
-// scrolling the viewport. Does nothing if no item matches.
-func (g *Grid) FocusFirstWhere(match func(GridItem) bool) {
+// scrolling the viewport, reporting whether any item matched.
+func (g *Grid) FocusFirstWhere(match func(GridItem) bool) bool {
 	for i, item := range g.items {
 		if match(item) {
 			g.focusIndex = i
-			return
+			return true
 		}
 	}
+	return false
 }
 
 // GetFocused returns the currently focused item, or nil.

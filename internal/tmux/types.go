@@ -31,7 +31,7 @@ type Service interface {
 	KillSession(sessionName string) error
 
 	// Window management
-	NewWindow(sessionName string, windowName string) error
+	NewWindow(sessionName string, windowName string) (int, error)
 	RenameWindow(sessionName string, windowIndex int, newName string) error
 	KillWindow(sessionName string, windowIndex int) error
 	MoveWindow(srcSession string, srcIndex int, dstSession string) error

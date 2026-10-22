@@ -89,7 +89,7 @@ Press `?` inside tswitch for the same list.
 | a mark key | Jump to whatever that key is marked to |
 | `/` | Fuzzy search |
 | `Tab` | Switch the preview between pane contents and metadata |
-| `n` | New session or window |
+| `n` | New session or window; the cursor lands on what you created |
 | `r` | Rename |
 | `d` | Kill, with confirmation |
 | `x` | Cut the focused window or pane, press again to cancel |

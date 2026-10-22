@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -294,10 +295,23 @@ func (c *Client) KillSession(sessionName string) error {
 // Window management
 // ---------------------------------------------------------------------------
 
-func (c *Client) NewWindow(sessionName string, windowName string) error {
+// NewWindow creates a window and returns the index tmux gave it. The index is
+// not simply the old window count: tmux fills the first free slot, so a session
+// holding windows 0 and 2 gets 1 back rather than 3.
+func (c *Client) NewWindow(sessionName string, windowName string) (int, error) {
 	home, _ := os.UserHomeDir()
-	_, err := c.exec.Run("new-window", "-t", sessionTarget(sessionName), "-n", windowName, "-c", home)
-	return err
+	out, err := c.exec.Run("new-window", "-t", sessionTarget(sessionName), "-n", windowName,
+		"-c", home, "-P", "-F", "#{window_index}")
+	if err != nil {
+		return -1, err
+	}
+	idx, convErr := strconv.Atoi(strings.TrimSpace(out))
+	if convErr != nil {
+		// The window exists either way, so the caller carries on without a
+		// cursor target rather than reporting a failed creation.
+		return -1, nil
+	}
+	return idx, nil
 }
 
 func (c *Client) RenameWindow(sessionName string, windowIndex int, newName string) error {

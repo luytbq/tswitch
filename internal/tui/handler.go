@@ -156,7 +156,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 		m.setStatus("Created: " + name)
 		_ = m.loadSessions()
 		m.applyFilter()
-		m.sessionGrid.FocusFirstWhere(func(item GridItem) bool { return item.Title() == name })
+		m.focusSession(name)
 		return m, m.syncPreview()
 
 	case dialogRenameSession:
@@ -194,12 +194,14 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 			m.setStatusError("window name cannot be empty")
 			return m, nil
 		}
-		if err := m.tmux.NewWindow(m.pendingTarget.session, name); err != nil {
+		session := m.pendingTarget.session
+		index, err := m.tmux.NewWindow(session, name)
+		if err != nil {
 			m.setStatusError(err.Error())
 			return m, nil
 		}
 		m.setStatus("Created: " + name)
-		return m.refreshAfterWindowChange(name)
+		return m.refreshAfterWindowChange(session, index)
 
 	case dialogRenameWindow:
 		target := m.pendingTarget
@@ -213,7 +215,8 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setStatus("Renamed to: " + name)
-		return m.refreshAfterWindowChange("")
+		// Renaming does not move a window, so its index still points at it.
+		return m.refreshAfterWindowChange(target.session, target.window)
 
 	case dialogKillWindow:
 		if d.SelectedIdx != 0 {
@@ -229,7 +232,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.setStatus("Killed: " + w.Name)
-		return m.refreshAfterWindowChange("")
+		return m.refreshAfterWindowChange(target.session, -1)
 	}
 	return m, nil
 }
@@ -792,20 +795,85 @@ func (m *Model) saveState() {
 }
 
 // refreshAfterWindowChange reloads after a window was created, renamed or
-// killed, optionally putting the cursor on a window by name.
-func (m *Model) refreshAfterWindowChange(focusName string) (tea.Model, tea.Cmd) {
+// killed. A focusWindow of -1 leaves the cursor where it was; any other value
+// is a window index to move it to.
+func (m *Model) refreshAfterWindowChange(session string, focusWindow int) (tea.Model, tea.Cmd) {
 	_ = m.loadSessions()
-	inWindowGrid := !m.isListView() && m.currentMode == ModeWindowGrid
-	if inWindowGrid {
+	// The pane grid cannot show a window, so a window worth focusing is reason
+	// to pop back up one level to the grid that can.
+	if !m.isListView() && focusWindow >= 0 && m.currentMode == ModePaneGrid {
+		m.currentMode = ModeWindowGrid
+	}
+	// m.windows shadows allWindows for m.currentSess in both views, so a change
+	// inside that session is invisible until loadWindows replaces the copy.
+	if m.currentSess == session || (!m.isListView() && m.currentMode == ModeWindowGrid) {
 		_ = m.loadWindows(m.currentSess)
 	}
 	m.applyFilter()
-	if focusName != "" && inWindowGrid {
-		m.windowGrid.FocusFirstWhere(func(item GridItem) bool {
-			return strings.HasSuffix(item.Title(), ": "+focusName)
-		})
+	if focusWindow >= 0 {
+		m.focusWindow(session, focusWindow)
 	}
 	return m, m.syncPreview()
+}
+
+// focusSession puts the cursor on a session by name in whichever view is up.
+func (m *Model) focusSession(name string) {
+	if m.isListView() {
+		m.focusTreeRow(func(r TreeRow) bool {
+			return r.Kind == NodeSession && r.Session == name
+		})
+		return
+	}
+	m.focusGridItem(m.sessionGrid, func(item GridItem) bool { return item.Title() == name })
+}
+
+// focusWindow puts the cursor on one window of a session in whichever view is
+// up. Nothing moves when the window level is not the one on screen.
+func (m *Model) focusWindow(session string, index int) {
+	match := func(r TreeRow) bool {
+		return r.Kind == NodeWindow && r.Session == session && r.Window == index
+	}
+	if m.isListView() {
+		if m.tree.FocusRowWhere(match) {
+			return
+		}
+		// The row is missing because its session is folded, which is what a
+		// window created in a folded session looks like.
+		m.config.SetSessionExpanded(session, true)
+		m.saveState()
+		m.rebuildTree()
+		m.focusTreeRow(match)
+		return
+	}
+	if m.currentMode != ModeWindowGrid || m.currentSess != session {
+		return
+	}
+	m.focusGridItem(m.windowGrid, func(item GridItem) bool {
+		w, ok := item.(WindowCard)
+		return ok && w.window.Index == index
+	})
+}
+
+// focusTreeRow moves the tree cursor to the first row matching match. An active
+// filter that hides the row is dropped: a row the user asked for and cannot see
+// is worse than losing the search query.
+func (m *Model) focusTreeRow(match func(TreeRow) bool) {
+	if m.tree.FocusRowWhere(match) || m.filterQuery == "" {
+		return
+	}
+	m.filterQuery = ""
+	m.applyFilter()
+	m.tree.FocusRowWhere(match)
+}
+
+// focusGridItem is focusTreeRow for the card grids.
+func (m *Model) focusGridItem(g *Grid, match func(GridItem) bool) {
+	if g.FocusFirstWhere(match) || m.filterQuery == "" {
+		return
+	}
+	m.filterQuery = ""
+	m.applyFilter()
+	g.FocusFirstWhere(match)
 }
 
 // handleToggleView swaps between the card grid and the tree list, keeping the
