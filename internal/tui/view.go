@@ -234,13 +234,15 @@ func (m *Model) renderClipboardBanner() string {
 	return s.StatusSuccess.Render(text)
 }
 
+const filterHint = "  esc:clear  enter:keep"
+
 func (m *Model) renderStatusBar() string {
 	s := m.styles
 
 	// Filter mode: show the search prompt, suppress other content.
 	if m.filterMode {
-		prompt := s.StatusHints.Render("/") + " " + s.StatusSuccess.Render(m.filterQuery+"█")
-		hint := s.StatusHints.Render("  esc:clear  enter:keep")
+		prompt := s.StatusHints.Render("/") + " " + m.filterInput.View()
+		hint := s.StatusHints.Render(filterHint)
 		return s.StatusBar.Width(m.width).Render(prompt + hint)
 	}
 

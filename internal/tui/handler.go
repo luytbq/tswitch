@@ -105,15 +105,10 @@ func (m *Model) handleDialogKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.dialog = nil
 		case "enter":
 			return m.submitDialog()
-		case "backspace":
-			if len(d.Input) > 0 {
-				runes := []rune(d.Input)
-				d.Input = string(runes[:len(runes)-1])
-			}
 		default:
-			if msg.Type == tea.KeyRunes {
-				d.Input += msg.String()
-			}
+			var cmd tea.Cmd
+			d.Input, cmd = d.Input.Update(msg)
+			return m, cmd
 		}
 
 	case DialogConfirm:
@@ -144,7 +139,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 
 	switch action {
 	case dialogNewSession:
-		name := strings.TrimSpace(d.Input)
+		name := strings.TrimSpace(d.Value())
 		if name == "" {
 			m.setStatusError("session name cannot be empty")
 			return m, nil
@@ -161,7 +156,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 
 	case dialogRenameSession:
 		oldName := m.pendingTarget.session
-		name := strings.TrimSpace(d.Input)
+		name := strings.TrimSpace(d.Value())
 		if name == "" {
 			m.setStatusError("session name cannot be empty")
 			return m, nil
@@ -189,7 +184,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 		return m.refreshSessions()
 
 	case dialogNewWindow:
-		name := strings.TrimSpace(d.Input)
+		name := strings.TrimSpace(d.Value())
 		if name == "" {
 			m.setStatusError("window name cannot be empty")
 			return m, nil
@@ -205,7 +200,7 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 
 	case dialogRenameWindow:
 		target := m.pendingTarget
-		name := strings.TrimSpace(d.Input)
+		name := strings.TrimSpace(d.Value())
 		if name == "" {
 			m.setStatusError("window name cannot be empty")
 			return m, nil
@@ -244,8 +239,15 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 func (m *Model) enterFilterMode() tea.Cmd {
 	m.filterMode = true
 	m.filterQuery = ""
+	m.filterInput = newTextInput("", m.filterInputWidth(), m.styles.StatusSuccess)
 	m.applyFilter()
 	return m.syncPreview()
+}
+
+// filterInputWidth is the status bar width left for the query once the bar's
+// padding, the "/ " prompt, the key hint and the cursor cell are taken.
+func (m *Model) filterInputWidth() int {
+	return max(m.width-2-2-len(filterHint)-1, 1)
 }
 
 func (m *Model) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -257,21 +259,17 @@ func (m *Model) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, m.syncPreview()
 	case "enter":
 		m.filterMode = false
-	case "backspace":
-		if len(m.filterQuery) > 0 {
-			runes := []rune(m.filterQuery)
-			m.filterQuery = string(runes[:len(runes)-1])
-			m.applyFilter()
-			return m, m.syncPreview()
-		}
-	default:
-		if msg.Type == tea.KeyRunes {
-			m.filterQuery += msg.String()
-			m.applyFilter()
-			return m, m.syncPreview()
-		}
+		return m, nil
 	}
-	return m, nil
+
+	var cmd tea.Cmd
+	m.filterInput, cmd = m.filterInput.Update(msg)
+	if q := m.filterInput.Value(); q != m.filterQuery {
+		m.filterQuery = q
+		m.applyFilter()
+		cmd = tea.Batch(cmd, m.syncPreview())
+	}
+	return m, cmd
 }
 
 // ---------------------------------------------------------------------------

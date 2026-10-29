@@ -1,6 +1,9 @@
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"github.com/charmbracelet/bubbles/textinput"
+	"github.com/charmbracelet/lipgloss"
+)
 
 // DialogKind distinguishes confirmation from input dialogs.
 type DialogKind int
@@ -10,12 +13,19 @@ const (
 	DialogInput
 )
 
+// dialogWidth includes the padding but not the border.
+const dialogWidth = 44
+
+// dialogInputWidth is what remains for the typed text once the padding, the
+// "> " prompt and the cell the cursor takes past the last character are gone.
+const dialogInputWidth = dialogWidth - 4 - 2 - 1
+
 // Dialog represents a modal overlay (confirm or text-input).
 type Dialog struct {
 	Kind        DialogKind
 	Title       string
 	Message     string
-	Input       string
+	Input       textinput.Model
 	Options     []string
 	SelectedIdx int
 	styles      Styles
@@ -39,15 +49,18 @@ func NewInputDialog(title, message, defaultValue string, styles Styles) *Dialog 
 		Kind:    DialogInput,
 		Title:   title,
 		Message: message,
-		Input:   defaultValue,
+		Input:   newTextInput(defaultValue, dialogInputWidth, lipgloss.NewStyle()),
 		styles:  styles,
 	}
 }
 
+// Value returns the text typed into an input dialog.
+func (d *Dialog) Value() string {
+	return d.Input.Value()
+}
+
 // Render returns the dialog overlay string.
 func (d *Dialog) Render(_, _ int) string {
-	const dialogWidth = 44
-
 	title := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("33")).Render(d.Title)
 
 	var body string
@@ -65,9 +78,8 @@ func (d *Dialog) Render(_, _ int) string {
 		body = title + "\n\n" + d.Message + "\n\n" + opts + "\n" + hint
 
 	case DialogInput:
-		cursor := lipgloss.NewStyle().Foreground(lipgloss.Color("33")).Render("█")
 		hint := lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Render("enter: confirm · esc: cancel")
-		body = title + "\n\n" + d.Message + "\n\n> " + d.Input + cursor + "\n\n" + hint
+		body = title + "\n\n" + d.Message + "\n\n> " + d.Input.View() + "\n\n" + hint
 	}
 
 	return lipgloss.NewStyle().

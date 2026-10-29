@@ -4,6 +4,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/luytbq/tswitch/internal/config"
@@ -61,6 +62,7 @@ type Model struct {
 	markingTarget    focusTarget // item the pending mark will point at
 	filterMode       bool        // search input is active
 	filterQuery      string      // current fuzzy-search term
+	filterInput      textinput.Model
 	dialog           *Dialog
 	pendingAction    dialogAction
 	pendingTarget    focusTarget // item the open dialog acts on
@@ -612,6 +614,7 @@ func (m *Model) resetFilter() {
 func (m *Model) resize(w, h int) {
 	m.width = w
 	m.height = h
+	m.filterInput.Width = m.filterInputWidth()
 	m.applyLayout()
 }
 
