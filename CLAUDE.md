@@ -38,6 +38,7 @@ The checks are front-loaded because a tag the proxy has served is permanent: it 
 |---------|-------------|
 | `tswitch` | Open the TUI |
 | `tswitch last` | Switch to the previous tmux session (non-interactive) |
+| `tswitch gotomark <mark>` | Switch to the target of a mark (non-interactive), for binding marks to tmux keys. Shares `markTarget` and `switchTo` with the in-TUI mark jump |
 | `tswitch browse` | fzf directory browser; creates/attaches a session in the chosen dir. Requires `browse_dirs` in config and `fzf` in PATH |
 
 ## Architecture

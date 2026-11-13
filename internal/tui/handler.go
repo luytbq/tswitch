@@ -379,16 +379,20 @@ func (m *Model) handleConfirm() (tea.Model, tea.Cmd) {
 // which pane is active inside its own window, so the client still has to be
 // switched for the user to end up there.
 func (m *Model) switchTo(target focusTarget) error {
+	return switchTo(m.tmux, target)
+}
+
+func switchTo(svc tmux.Service, target focusTarget) error {
 	switch target.kind {
 	case targetPane:
-		if err := m.tmux.SelectPane(target.session, target.window, target.pane); err != nil {
+		if err := svc.SelectPane(target.session, target.window, target.pane); err != nil {
 			return err
 		}
-		return m.tmux.SwitchClient(target.session, target.window)
+		return svc.SwitchClient(target.session, target.window)
 	case targetWindow:
-		return m.tmux.SwitchClient(target.session, target.window)
+		return svc.SwitchClient(target.session, target.window)
 	default:
-		return m.tmux.SwitchToSession(target.session)
+		return svc.SwitchToSession(target.session)
 	}
 }
 
@@ -480,6 +484,17 @@ func (m *Model) handleJumpToMark(keyStr string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if err := m.switchTo(markTarget(mark)); err != nil {
+		m.setStatusError(err.Error())
+		return m, nil
+	}
+	return m, tea.Quit
+}
+
+// markTarget resolves what a mark points at. A window of -1 marks the whole
+// session, and pane 0 is stored for both session and window marks, so only a
+// non-zero pane makes it a pane mark.
+func markTarget(mark *config.Mark) focusTarget {
 	target := focusTarget{kind: targetSession, session: mark.SessionName, window: -1, pane: -1}
 	switch {
 	case mark.PaneIndex > 0:
@@ -490,11 +505,21 @@ func (m *Model) handleJumpToMark(keyStr string) (tea.Model, tea.Cmd) {
 		target.kind = targetWindow
 		target.window = mark.WindowIndex
 	}
-	if err := m.switchTo(target); err != nil {
-		m.setStatusError(err.Error())
-		return m, nil
+	return target
+}
+
+// GoToMark switches the client to the target of the mark stored under key,
+// for callers outside the TUI such as a tmux key binding.
+func GoToMark(svc tmux.Service, key string) error {
+	cfg, err := config.LoadState()
+	if err != nil {
+		return err
 	}
-	return m, tea.Quit
+	mark := cfg.GetMark(key)
+	if mark == nil {
+		return fmt.Errorf("no mark '%s'", key)
+	}
+	return switchTo(svc, markTarget(mark))
 }
 
 // ---------------------------------------------------------------------------

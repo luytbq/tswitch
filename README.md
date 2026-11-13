@@ -58,6 +58,9 @@ bind-key l run-shell "tswitch last"
 
 # Open the directory browser as a popup (needs fzf and browse_dirs)
 bind-key f display-popup -E -w 80% -h 80% "tswitch browse"
+
+# Jump straight to whatever mark 1 points at
+bind-key 1 run-shell "tswitch gotomark 1"
 ```
 
 Reload with `tmux source-file ~/.tmux.conf`. `display-popup` needs tmux 3.2 or newer; without it, run `tswitch` in a window.
@@ -69,6 +72,7 @@ Reload with `tmux source-file ~/.tmux.conf`. `display-popup` needs tmux 3.2 or n
 | `tswitch` | Open the switcher |
 | `tswitch last` | Switch to the previous session and exit, no UI |
 | `tswitch browse` | Pick a directory with fzf and open it as a session |
+| `tswitch gotomark <mark>` | Switch to whatever `<mark>` points at and exit, no UI |
 | `tswitch version` | Print the installed version |
 
 ## Keys

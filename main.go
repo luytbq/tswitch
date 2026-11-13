@@ -84,8 +84,13 @@ func runSubcommand(cmd string, appCfg *config.AppConfig) error {
 		return client.SwitchToLast()
 	case "browse":
 		return runBrowse(client, appCfg)
+	case "gotomark":
+		if len(os.Args) != 3 {
+			return fmt.Errorf("usage: tswitch gotomark <mark>")
+		}
+		return tui.GoToMark(client, os.Args[2])
 	default:
-		return fmt.Errorf("unknown command: %s\nUsage: tswitch [last|browse]", cmd)
+		return fmt.Errorf("unknown command: %s\nUsage: tswitch [last|browse|gotomark <mark>]", cmd)
 	}
 }
 
