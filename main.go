@@ -11,6 +11,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/luytbq/tswitch/internal/config"
+	"github.com/luytbq/tswitch/internal/debuglog"
 	"github.com/luytbq/tswitch/internal/keys"
 	"github.com/luytbq/tswitch/internal/tmux"
 	"github.com/luytbq/tswitch/internal/tui"
@@ -37,6 +38,8 @@ func resolveVersion() string {
 }
 
 func main() {
+	startDebugLog()
+
 	// Load JSON app config and apply key overrides before anything else.
 	appCfg, err := config.LoadAppConfig()
 	if err != nil {
@@ -53,6 +56,7 @@ func main() {
 
 	if len(os.Args) > 1 {
 		if err := runSubcommand(os.Args[1], appCfg); err != nil {
+			debuglog.Printf("exit: %v", err)
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
@@ -69,8 +73,35 @@ func main() {
 
 	p := tea.NewProgram(model, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
+		debuglog.Printf("exit: %v", err)
 		log.Fatal(err)
 	}
+	debuglog.Printf("exit")
+}
+
+// startDebugLog opens the debug log when --debug or TSWITCH_DEBUG asks for it.
+// --debug is removed from os.Args wherever it appears, so subcommands keep
+// reading their arguments by position.
+func startDebugLog() {
+	flag := false
+	args := os.Args[:1]
+	for _, a := range os.Args[1:] {
+		if a == "--debug" {
+			flag = true
+			continue
+		}
+		args = append(args, a)
+	}
+	os.Args = args
+
+	if !debuglog.Enabled(flag) {
+		return
+	}
+	if _, err := debuglog.Open(); err != nil {
+		fmt.Fprintf(os.Stderr, "Warning: debug log disabled: %v\n", err)
+		return
+	}
+	debuglog.Printf("start tswitch %s args=%q TMUX=%q", resolveVersion(), os.Args[1:], os.Getenv("TMUX"))
 }
 
 func runSubcommand(cmd string, appCfg *config.AppConfig) error {

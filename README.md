@@ -169,6 +169,8 @@ One setting there has no key bound to it: set `settings.pin_current_first` to `f
 
 **A key will not take a mark.** Keys bound to commands cannot be marks. Pick a letter or digit that does not appear in the key list above.
 
+**Something went wrong and you want to report it.** Run with debug logging on: add `--debug` to any command, or set `TSWITCH_DEBUG=1`. For the popup binding that is `display-popup -E "TSWITCH_DEBUG=1 tswitch"`. Every tmux command tswitch runs, its raw output, the keys you press and the session list it shows are appended to `~/.tswitch/debug.log` (rotated to `debug.log.1` past 5 MB). Without either switch nothing is written.
+
 **`tswitch browse` says no browse directories configured.** Either no `tswitch-config.json` was found in the two places tswitch looks, or it has no `browse_dirs`. See [Configuration](#preferences-tswitch-configjson).
 
 ## License

@@ -65,6 +65,9 @@ Two separate config files with distinct roles:
 ### 3. Keys Layer (`internal/keys/`)
 - `keys.go` — `Action` enum decouples key presses from business logic; supports vim (hjkl) and arrow keys. `ApplyOverrides` merges user config on top of defaults without wiping untouched bindings.
 
+### Debug log (`internal/debuglog/`)
+Off unless `--debug` (stripped from `os.Args` in `main.go` so subcommands keep reading arguments by position) or `TSWITCH_DEBUG` is set; every call is a no-op while off. Appends to `~/.tswitch/debug.log`, rotated once past 5 MB. `shellExecutor.Run` logs each tmux call with its raw output (capture-pane only its size), the parsers log every line they drop, and `loadSessions` logs the list both as parsed and as shown, so a missing item can be placed on either side of tswitch. `internal/tui/debug.go` holds the TUI-side helpers.
+
 ### 4. TUI Layer (`internal/tui/`)
 - Follows the Bubbletea MVU pattern: `Model` → `Update` → `View`
 - `model.go` — Central state: current mode, sessions/windows/panes lists, focus index, search query, preview visibility, active dialog, pending cut clipboard

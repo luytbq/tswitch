@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/luytbq/tswitch/internal/config"
+	"github.com/luytbq/tswitch/internal/debuglog"
 	"github.com/luytbq/tswitch/internal/keys"
 	"github.com/luytbq/tswitch/internal/tmux"
 )
@@ -91,6 +92,7 @@ func NewModel(appCfg *config.AppConfig) (*Model, error) {
 func NewModelWith(svc tmux.Service, appCfg *config.AppConfig) (*Model, error) {
 	cfg, err := config.LoadState()
 	if err != nil {
+		debuglog.Printf("load state.yaml: %v, using defaults", err)
 		cfg = config.Default()
 	}
 	if appCfg == nil {
@@ -215,6 +217,7 @@ func (m *Model) View() string {
 
 func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	keyStr := msg.String()
+	m.logKey(keyStr)
 
 	// Dialog intercepts all keys.
 	if m.dialog != nil {
@@ -349,8 +352,10 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) loadSessions() error {
 	sessions, err := m.tmux.ListSessions()
 	if err != nil {
+		debuglog.Printf("loadSessions: %v", err)
 		return err
 	}
+	logRawSessions(sessions)
 
 	// One tmux call each for every window and pane on the server: the tree
 	// shows children of sessions it never drilled into, so fetching per
@@ -377,6 +382,7 @@ func (m *Model) loadSessions() error {
 	}
 
 	m.sessions = m.orderSessions(sessions)
+	m.logSessions()
 	m.pruneExpanded()
 	m.resetSessionItems()
 	return nil

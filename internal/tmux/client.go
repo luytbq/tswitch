@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/luytbq/tswitch/internal/debuglog"
 )
 
 // Compile-time check: Client must satisfy Service.
@@ -23,12 +25,33 @@ type Executor interface {
 type shellExecutor struct{}
 
 func (e *shellExecutor) Run(args ...string) (string, error) {
+	start := time.Now()
 	cmd := exec.Command("tmux", args...)
 	output, err := cmd.CombinedOutput()
+	logRun(args, output, err, time.Since(start))
 	if err != nil {
 		return "", fmt.Errorf("tmux command failed: %w, output: %s", err, string(output))
 	}
 	return string(output), nil
+}
+
+// logRun records one tmux call with its raw output, which is the only way to
+// tell afterwards whether something tmux reported was lost in parsing.
+// capture-pane output is screen content refetched every preview tick, so only
+// its size is kept.
+func logRun(args []string, output []byte, err error, took time.Duration) {
+	if !debuglog.On() {
+		return
+	}
+	status := "ok"
+	if err != nil {
+		status = "error: " + err.Error()
+	}
+	body := string(output)
+	if len(args) > 0 && args[0] == "capture-pane" {
+		body = fmt.Sprintf("(%d bytes)", len(output))
+	}
+	debuglog.Printf("tmux %q took=%s %s\n%s", args, took.Round(time.Microsecond), status, body)
 }
 
 // Client wraps tmux commands and implements Service.
@@ -102,6 +125,7 @@ func (c *Client) ListSessions() ([]Session, error) {
 	for _, line := range splitLines(output) {
 		s, err := parseSessionLine(line)
 		if err != nil {
+			debuglog.Printf("list-sessions: dropped line %q: %v", line, err)
 			continue
 		}
 		sessions = append(sessions, s)
@@ -124,6 +148,7 @@ func (c *Client) ListWindows(sessionName string) ([]Window, error) {
 	for _, line := range splitLines(output) {
 		w, err := parseWindowLine(line)
 		if err != nil {
+			debuglog.Printf("list-windows: dropped line %q: %v", line, err)
 			continue
 		}
 		windows = append(windows, w)
@@ -145,10 +170,12 @@ func (c *Client) ListAllWindows() (map[string][]Window, error) {
 	for _, line := range splitLines(output) {
 		sessName, rest, ok := strings.Cut(line, "|")
 		if !ok {
+			debuglog.Printf("list-windows -a: dropped line %q: no session field", line)
 			continue
 		}
 		w, err := parseWindowLine(rest)
 		if err != nil {
+			debuglog.Printf("list-windows -a: dropped line %q: %v", line, err)
 			continue
 		}
 		result[sessName] = append(result[sessName], w)
@@ -169,18 +196,22 @@ func (c *Client) ListAllPanes() (map[string]map[int][]Pane, error) {
 	for _, line := range splitLines(output) {
 		sessName, rest, ok := strings.Cut(line, "|")
 		if !ok {
+			debuglog.Printf("list-panes -a: dropped line %q: no session field", line)
 			continue
 		}
 		winField, paneFields, ok := strings.Cut(rest, "|")
 		if !ok {
+			debuglog.Printf("list-panes -a: dropped line %q: no window field", line)
 			continue
 		}
 		var winIdx int
 		if _, err := fmt.Sscanf(winField, "%d", &winIdx); err != nil {
+			debuglog.Printf("list-panes -a: dropped line %q: window index: %v", line, err)
 			continue
 		}
 		p, err := parsePaneLine(paneFields)
 		if err != nil {
+			debuglog.Printf("list-panes -a: dropped line %q: %v", line, err)
 			continue
 		}
 		if result[sessName] == nil {
@@ -203,6 +234,7 @@ func (c *Client) ListPanes(sessionName string, windowIndex int) ([]Pane, error) 
 	for _, line := range splitLines(output) {
 		p, err := parsePaneLine(line)
 		if err != nil {
+			debuglog.Printf("list-panes: dropped line %q: %v", line, err)
 			continue
 		}
 		panes = append(panes, p)

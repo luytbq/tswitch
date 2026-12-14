@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/luytbq/tswitch/internal/config"
+	"github.com/luytbq/tswitch/internal/debuglog"
 	"github.com/luytbq/tswitch/internal/keys"
 	"github.com/luytbq/tswitch/internal/tmux"
 )
@@ -136,6 +137,8 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 	action := m.pendingAction
 	m.dialog = nil
 	m.pendingAction = dialogNone
+	debuglog.Printf("dialog submit action=%d target=%s yes=%v value=%q",
+		action, m.pendingTarget, d.SelectedIdx == 0, d.Value())
 
 	switch action {
 	case dialogNewSession:
