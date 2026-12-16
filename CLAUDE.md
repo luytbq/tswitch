@@ -115,5 +115,5 @@ Three modes in a linear drill-down: `ModeSessionGrid` → `ModeWindowGrid` → `
 - **`switchTo`**: the one place that moves the client. Selecting a pane only changes which pane is active inside its own window, so a pane target needs `select-pane` *and* `switch-client` to actually take the user there.
 - **Interface-based**: `tmux.Service` and `Executor` interfaces allow command-execution to be swapped (e.g., for testing)
 - **`GridItem` interface**: `SessionCard`, `WindowCard`, and `PaneCard` all implement it, keeping grid rendering generic
-- **Flat focus index**: The grid stores a single `focusIdx int` and converts to row/col as needed; navigation wraps at column boundaries
+- **Flat focus index**: The grid stores a single `focusIdx int` and converts to row/col as needed. Left and right step through that index in reading order, so they run off one row onto the next; up and down keep the column and stop at the top and bottom rows
 - **Layered interception in `handleKey`**: dialog → filter → marking → action dispatch. New overlays (like cut/paste) slot in as short-circuit checks before normal action handling.

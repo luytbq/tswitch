@@ -87,6 +87,17 @@ func (g *Grid) MoveFocus(dx, dy int) {
 		return
 	}
 
+	// Horizontal moves follow reading order, so stepping past either end of a
+	// row lands on the neighbouring row instead of stopping at its edge.
+	if dy == 0 {
+		newIndex := clamp(g.focusIndex+dx, 0, len(g.items)-1)
+		if newIndex != g.focusIndex {
+			g.focusIndex = newIndex
+			g.ensureVisible()
+		}
+		return
+	}
+
 	row := g.focusIndex / g.columns
 	col := g.focusIndex % g.columns
 
