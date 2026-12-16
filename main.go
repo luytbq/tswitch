@@ -13,6 +13,7 @@ import (
 	"github.com/luytbq/tswitch/internal/config"
 	"github.com/luytbq/tswitch/internal/debuglog"
 	"github.com/luytbq/tswitch/internal/keys"
+	"github.com/luytbq/tswitch/internal/panewatch"
 	"github.com/luytbq/tswitch/internal/tmux"
 	"github.com/luytbq/tswitch/internal/tui"
 	"github.com/muesli/termenv"
@@ -38,6 +39,10 @@ func resolveVersion() string {
 }
 
 func main() {
+	if len(os.Args) > 2 && os.Args[1] == "hook" {
+		runHook(os.Args[2], os.Args[3:])
+		return
+	}
 	startDebugLog()
 
 	// Load JSON app config and apply key overrides before anything else.
@@ -77,6 +82,17 @@ func main() {
 		log.Fatal(err)
 	}
 	debuglog.Printf("exit")
+}
+
+// runHook serves the tmux hooks in example.tmux.conf. It logs whether or not
+// debug is enabled, since installing the hooks is the opt-in, and it never
+// fails visibly: tmux would show any output or error from a hook in the
+// user's pane.
+func runHook(event string, args []string) {
+	if _, err := debuglog.Open(); err != nil {
+		return
+	}
+	_ = panewatch.Run(event, args)
 }
 
 // startDebugLog opens the debug log when --debug or TSWITCH_DEBUG asks for it.

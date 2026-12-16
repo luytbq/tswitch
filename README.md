@@ -73,6 +73,7 @@ Reload with `tmux source-file ~/.tmux.conf`. `display-popup` needs tmux 3.2 or n
 | `tswitch last` | Switch to the previous session and exit, no UI |
 | `tswitch browse` | Pick a directory with fzf and open it as a session |
 | `tswitch gotomark <mark>` | Switch to whatever `<mark>` points at and exit, no UI |
+| `tswitch hook <event> [key=value...]` | Called by the tmux hooks in `example.tmux.conf` to log closed panes; not meant to be run by hand |
 | `tswitch version` | Print the installed version |
 
 ## Keys
@@ -170,6 +171,8 @@ One setting there has no key bound to it: set `settings.pin_current_first` to `f
 **A key will not take a mark.** Keys bound to commands cannot be marks. Pick a letter or digit that does not appear in the key list above.
 
 **Something went wrong and you want to report it.** Run with debug logging on: add `--debug` to any command, or set `TSWITCH_DEBUG=1`. For the popup binding that is `display-popup -E "TSWITCH_DEBUG=1 tswitch"`. Every tmux command tswitch runs, its raw output, the keys you press and the session list it shows are appended to `~/.tswitch/debug.log` (rotated to `debug.log.1` past 5 MB). Without either switch nothing is written.
+
+**A pane or window disappeared and you do not know why.** The debug log only sees what happens inside tswitch. To also log panes that tmux closes, copy the "Log closed panes" block from `example.tmux.conf` into your `~/.tmux.conf`. Each closed pane then gets a `gone` line in `~/.tswitch/debug.log` with its last session:window.pane, command and directory. A pane that also has a `process exited` line ended on its own (exit, Ctrl-D, a crash); one with only `gone` was closed by kill-pane, kill-window or kill-session.
 
 **`tswitch browse` says no browse directories configured.** Either no `tswitch-config.json` was found in the two places tswitch looks, or it has no `browse_dirs`. See [Configuration](#preferences-tswitch-configjson).
 

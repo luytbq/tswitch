@@ -40,6 +40,7 @@ The checks are front-loaded because a tag the proxy has served is permanent: it 
 | `tswitch last` | Switch to the previous tmux session (non-interactive) |
 | `tswitch gotomark <mark>` | Switch to the target of a mark (non-interactive), for binding marks to tmux keys. Shares `markTarget` and `switchTo` with the in-TUI mark jump |
 | `tswitch browse` | fzf directory browser; creates/attaches a session in the chosen dir. Requires `browse_dirs` in config and `fzf` in PATH |
+| `tswitch hook <event> [key=value...]` | Target of the tmux hooks in `example.tmux.conf`; logs closed panes via `internal/panewatch`. Handled before `startDebugLog` and always logs, since installing the hooks is the opt-in and run-shell does not carry `TSWITCH_DEBUG` |
 
 ## Architecture
 
@@ -67,6 +68,8 @@ Two separate config files with distinct roles:
 
 ### Debug log (`internal/debuglog/`)
 Off unless `--debug` (stripped from `os.Args` in `main.go` so subcommands keep reading arguments by position) or `TSWITCH_DEBUG` is set; every call is a no-op while off. Appends to `~/.tswitch/debug.log`, rotated once past 5 MB. `shellExecutor.Run` logs each tmux call with its raw output (capture-pane only its size), the parsers log every line they drop, and `loadSessions` logs the list both as parsed and as shown, so a missing item can be placed on either side of tswitch. `internal/tui/debug.go` holds the TUI-side helpers.
+
+`internal/panewatch` covers what happens outside tswitch. A close hook runs after the pane is gone, `pane-exited` knows only its id and `after-kill-pane` without `-t` knows nothing, so each hook call diffs `tmux list-panes -a` against `~/.tswitch/panes.snapshot` from the previous call. Every missing pane gets one `gone` line from whichever hook notices first, which is not necessarily its cause since `run-shell -b` hooks run in no fixed order; `pane-exited` adds `process exited` for its own id. Closed panes stay in the snapshot for 10 minutes so a late `pane-exited` can still describe them. `panes.lock` serialises overlapping hooks.
 
 ### 4. TUI Layer (`internal/tui/`)
 - Follows the Bubbletea MVU pattern: `Model` → `Update` → `View`
