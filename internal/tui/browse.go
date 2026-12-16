@@ -92,7 +92,9 @@ func BuildBrowseCommand(appCfg *config.AppConfig) (shellCmd string, tmpPath stri
 		if depth < 1 {
 			depth = 1
 		}
-		findParts = append(findParts, fmt.Sprintf("find %q -mindepth 1 -maxdepth %d %s-type d -print", p, depth, excludeArgs))
+		// -L: a symlink to a directory is listed like the directory itself,
+		// so an index of named symlinks can be browsed.
+		findParts = append(findParts, fmt.Sprintf("find -L %q -mindepth 1 -maxdepth %d %s-type d -print", p, depth, excludeArgs))
 	}
 
 	tmpFile, tmpErr := os.CreateTemp("", "tswitch-fzf-*")
