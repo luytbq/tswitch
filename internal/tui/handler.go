@@ -537,12 +537,14 @@ func (m *Model) syncPreview() tea.Cmd {
 	// Any result still in flight belongs to the item the cursor just left.
 	m.previewGen++
 
+	target := m.focusedTarget()
+
 	if m.previewPanel.IsCapture() {
+		m.previewPanel.SetCaptureTitle(m.targetLabel(target))
 		m.previewPanel.SetCaptureContent("") // clear stale content
 		return m.fetchCapture(false)
 	}
 
-	target := m.focusedTarget()
 	if !target.ok {
 		return nil
 	}
@@ -561,6 +563,26 @@ func (m *Model) syncPreview() tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// targetLabel names a target in tmux target syntax (session, session:2 name,
+// session:2.1), with the session name in full.
+func (m *Model) targetLabel(t focusTarget) string {
+	if !t.ok {
+		return ""
+	}
+	switch t.kind {
+	case targetWindow:
+		label := fmt.Sprintf("%s:%d", t.session, t.window)
+		if w, ok := m.windowAt(t.session, t.window); ok && w.Name != "" {
+			label += " " + w.Name
+		}
+		return label
+	case targetPane:
+		return fmt.Sprintf("%s:%d.%d", t.session, t.window, t.pane)
+	default:
+		return t.session
+	}
 }
 
 // previewTick schedules the next live refresh of the capture preview.

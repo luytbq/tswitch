@@ -133,9 +133,17 @@ func (pp *PreviewPanel) SetPaneMetadata(pane tmux.Pane) {
 	pp.content = strings.Join(lines, "\n")
 }
 
+// SetCaptureTitle names the item whose capture the panel shows. Cards cut long
+// names short, so this title is where the full name can be read.
+func (pp *PreviewPanel) SetCaptureTitle(title string) {
+	if title == "" {
+		title = "Preview"
+	}
+	pp.title = title
+}
+
 // SetCaptureContent sets raw capture-pane output.
 func (pp *PreviewPanel) SetCaptureContent(content string) {
-	pp.title = "Preview"
 	pp.content = content
 }
 
@@ -150,15 +158,20 @@ func (pp *PreviewPanel) Render() string {
 		return ""
 	}
 
-	titleLine := pp.styles.PreviewTitle.Render(pp.title)
+	// The title wraps instead of being cut: it exists to show names in full.
+	titleLines := wrapWidth(pp.title, pp.width)
+	for i, l := range titleLines {
+		titleLines[i] = pp.styles.PreviewTitle.Render(l)
+	}
+	titleLine := strings.Join(titleLines, "\n")
 
 	body := pp.content
 	if body == "" {
 		body = pp.styles.CardSubtle.Render("(no content)")
 	}
 
-	// Usable lines inside the box: total height - border(2) - padding(2) - title(1) - blank after title(1).
-	maxLines := pp.height - 6
+	// Usable lines inside the box: total height - border(2) - padding(2) - title - blank after title(1).
+	maxLines := pp.height - 5 - len(titleLines)
 	if maxLines < 1 {
 		maxLines = 1
 	}
@@ -196,6 +209,24 @@ func (pp *PreviewPanel) Render() string {
 		Width(pp.width + 2).
 		Height(contentH).
 		Render(inner)
+}
+
+// wrapWidth splits s into lines no wider than width cells.
+func wrapWidth(s string, width int) []string {
+	var lines []string
+	runes := []rune(s)
+	for len(runes) > 0 {
+		cut := len(runes)
+		for cut > 1 && lipgloss.Width(string(runes[:cut])) > width {
+			cut--
+		}
+		lines = append(lines, string(runes[:cut]))
+		runes = runes[cut:]
+	}
+	if len(lines) == 0 {
+		lines = []string{""}
+	}
+	return lines
 }
 
 // formatTime formats a time for display, handling zero times.
