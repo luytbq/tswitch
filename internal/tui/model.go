@@ -391,13 +391,37 @@ func (m *Model) loadSessions() error {
 // resetSessionItems pushes the session list into both views, holding each one
 // on the item it was already focused on.
 func (m *Model) resetSessionItems() {
-	focus := m.sessionGrid.FocusIndex()
-	m.sessionGrid.SetItems(toGridItems(m.sessions, func(s tmux.Session) GridItem { return SessionCard{s} }))
-	if focus >= len(m.sessions) {
-		focus = len(m.sessions) - 1
-	}
-	m.sessionGrid.SetFocusIndex(focus)
+	m.showSessions()
 	m.rebuildTree()
+}
+
+// gridQuery is the filter query that applies to a grid level: the query
+// belongs to the grid on screen, and every other level shows its full list.
+func (m *Model) gridQuery(mode Mode) string {
+	if m.isListView() || m.currentMode != mode {
+		return ""
+	}
+	return m.filterQuery
+}
+
+// showSessions, showWindows and showPanes are the only way items reach the
+// grids. Going through the filter every time matters for focus: the grid
+// holds its cursor by item key and falls back to the same position, so a list
+// set without the filter and then filtered would resolve that position
+// against the wrong list.
+func (m *Model) showSessions() {
+	filtered := FilterSessions(m.sessions, m.gridQuery(ModeSessionGrid), m.windowsBySession)
+	m.sessionGrid.SetItems(toGridItems(filtered, func(s tmux.Session) GridItem { return SessionCard{s} }))
+}
+
+func (m *Model) showWindows() {
+	filtered := FilterWindows(m.windows, m.gridQuery(ModeWindowGrid))
+	m.windowGrid.SetItems(toGridItems(filtered, func(w tmux.Window) GridItem { return WindowCard{w} }))
+}
+
+func (m *Model) showPanes() {
+	filtered := FilterPanes(m.panes, m.gridQuery(ModePaneGrid))
+	m.paneGrid.SetItems(toGridItems(filtered, func(p tmux.Pane) GridItem { return PaneCard{p} }))
 }
 
 // focusInitialSession places the cursor for a freshly opened TUI. The tree is
@@ -440,23 +464,17 @@ func (m *Model) orderSessions(sessions []tmux.Session) []tmux.Session {
 	return sessions
 }
 
-// initialFocusIndex picks the row the cursor starts on. The current session is
-// the one row the user will never pick, so when it sits at the top the cursor
-// starts on the row below it: open, Enter, and you are back where you were.
+// initialFocusIndex starts the cursor where the user already is: the session
+// of the calling client. Outside tmux there is none, so an attached session
+// stands in for it.
 func (m *Model) initialFocusIndex() int {
-	if m.clientSess == "" {
-		for i, s := range m.sessions {
-			if s.Attached {
-				return i
-			}
-		}
-		return 0
-	}
-	if len(m.sessions) > 1 && m.sessions[0].Name == m.clientSess {
-		return 1
-	}
 	for i, s := range m.sessions {
 		if s.Name == m.clientSess {
+			return i
+		}
+	}
+	for i, s := range m.sessions {
+		if s.Attached {
 			return i
 		}
 	}
@@ -485,8 +503,7 @@ func (m *Model) loadWindows(sessionName string) error {
 	windows = m.applySavedWindowOrder(sessionName, windows)
 	m.windows = windows
 	m.currentSess = sessionName
-
-	m.windowGrid.SetItems(toGridItems(windows, func(w tmux.Window) GridItem { return WindowCard{w} }))
+	m.showWindows()
 	return nil
 }
 
@@ -497,8 +514,7 @@ func (m *Model) loadPanes(sessionName string, windowIndex int) error {
 	}
 	m.panes = panes
 	m.currentWin = windowIndex
-
-	m.paneGrid.SetItems(toGridItems(panes, func(p tmux.Pane) GridItem { return PaneCard{p} }))
+	m.showPanes()
 	return nil
 }
 
@@ -520,14 +536,11 @@ func (m *Model) applyFilter() {
 	}
 	switch m.currentMode {
 	case ModeSessionGrid:
-		filtered := FilterSessions(m.sessions, m.filterQuery, m.windowsBySession)
-		m.sessionGrid.SetItems(toGridItems(filtered, func(s tmux.Session) GridItem { return SessionCard{s} }))
+		m.showSessions()
 	case ModeWindowGrid:
-		filtered := FilterWindows(m.windows, m.filterQuery)
-		m.windowGrid.SetItems(toGridItems(filtered, func(w tmux.Window) GridItem { return WindowCard{w} }))
+		m.showWindows()
 	case ModePaneGrid:
-		filtered := FilterPanes(m.panes, m.filterQuery)
-		m.paneGrid.SetItems(toGridItems(filtered, func(p tmux.Pane) GridItem { return PaneCard{p} }))
+		m.showPanes()
 	}
 }
 

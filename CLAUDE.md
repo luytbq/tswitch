@@ -95,7 +95,7 @@ The grid walks the three-level state machine below. The tree list spans all thre
 
 ### Session Ordering
 
-`loadSessions` runs the list through `orderSessions`: `recent` (by `session_last_attached`, which tmux already sorts for us) or `manual` (`SessionOrder` from `state.yaml`). `fillDefaults` falls back to `recent` for any other value, which is what migrates a `state.yaml` still holding a mode that has since been dropped. The session of the calling client is then pinned to the front unless `settings.pin_current_first` is false, and `initialFocusIndex` starts the cursor on the row *after* it — the one row the user will never pick is the one they are already in. Reorder keys refuse to act outside `manual` mode.
+`loadSessions` runs the list through `orderSessions`: `recent` (by `session_last_attached`, which tmux already sorts for us) or `manual` (`SessionOrder` from `state.yaml`). `fillDefaults` falls back to `recent` for any other value, which is what migrates a `state.yaml` still holding a mode that has since been dropped. The session of the calling client is then pinned to the front unless `settings.pin_current_first` is false, and `initialFocusIndex` starts the cursor on that session whether pinned or not. Reorder keys refuse to act outside `manual` mode.
 
 ### Navigation State Machine
 
@@ -115,5 +115,6 @@ Three modes in a linear drill-down: `ModeSessionGrid` → `ModeWindowGrid` → `
 - **`switchTo`**: the one place that moves the client. Selecting a pane only changes which pane is active inside its own window, so a pane target needs `select-pane` *and* `switch-client` to actually take the user there.
 - **Interface-based**: `tmux.Service` and `Executor` interfaces allow command-execution to be swapped (e.g., for testing)
 - **`GridItem` interface**: `SessionCard`, `WindowCard`, and `PaneCard` all implement it, keeping grid rendering generic
+- **Grid focus rules**: every grid follows the same rules for where the cursor lands. A reload keeps it on the same item, matched by `GridItem.Key()`; when that item is gone the cursor stays at the same position, now held by the next item (or the last one). An action that produces an item (create, rename) focuses that item, and paste keeps the destination focused. Opening a level starts where the user already is: the client's session on launch, the active window or pane on drill-in (`Grid.FocusFresh`). Typing a filter query is the one exception and jumps to the top match. Items reach a grid only through `showSessions`/`showWindows`/`showPanes`, which always apply the filter for that level, so the position fallback is never resolved against an unfiltered list.
 - **Flat focus index**: The grid stores a single `focusIdx int` and converts to row/col as needed. Left and right step through that index in reading order, so they run off one row onto the next; up and down keep the column and stop at the top and bottom rows
 - **Layered interception in `handleKey`**: dialog → filter → marking → action dispatch. New overlays (like cut/paste) slot in as short-circuit checks before normal action handling.

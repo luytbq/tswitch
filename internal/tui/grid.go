@@ -25,6 +25,9 @@ type GridItem interface {
 	// Indicator returns an optional short indicator (e.g. "●" for attached).
 	// Empty string means no indicator.
 	Indicator() string
+	// Key identifies the underlying tmux object among the grid's items, so
+	// focus can follow it across reloads that reorder or drop items.
+	Key() string
 }
 
 // Grid manages a grid layout with auto-fit columns and keyboard focus.
@@ -53,12 +56,25 @@ func NewGrid(width, height int, styles Styles) *Grid {
 	}
 }
 
-// SetItems replaces the grid items and resets focus/scroll.
+// SetItems replaces the grid items, keeping focus on the item it was on. When
+// that item is gone, focus stays at the same position, which is now held by
+// the item after it (or by the last one, when the list got shorter than that).
 func (g *Grid) SetItems(items []GridItem) {
+	var focusKey string
+	if item := g.GetFocused(); item != nil {
+		focusKey = item.Key()
+	}
 	g.items = items
-	g.focusIndex = 0
-	g.scrollOffset = 0
 	g.recalculate()
+	for i, item := range items {
+		if focusKey != "" && item.Key() == focusKey {
+			g.focusIndex = i
+			g.ensureVisible()
+			return
+		}
+	}
+	g.focusIndex = max(min(g.focusIndex, len(items)-1), 0)
+	g.ensureVisible()
 }
 
 // SetSize updates the grid viewport dimensions.
@@ -191,6 +207,21 @@ func (g *Grid) FocusFirstWhere(match func(GridItem) bool) bool {
 		}
 	}
 	return false
+}
+
+// FocusFresh treats the items as a list just opened: scrolled to the top, with
+// focus on the first item satisfying match, or on the first item when none
+// does.
+func (g *Grid) FocusFresh(match func(GridItem) bool) {
+	g.focusIndex = 0
+	g.scrollOffset = 0
+	for i, item := range g.items {
+		if match(item) {
+			g.focusIndex = i
+			break
+		}
+	}
+	g.ensureVisible()
 }
 
 // GetFocused returns the currently focused item, or nil.

@@ -17,6 +17,8 @@ func (c SessionCard) Title() string {
 	return c.session.Name
 }
 
+func (c SessionCard) Key() string { return c.session.Name }
+
 func (c SessionCard) Subtitle() string {
 	return fmt.Sprintf("%d wins · %d panes · %s", c.session.WindowCount, c.session.PaneCount, formatTimeSince(c.session.LastActive))
 }
@@ -36,6 +38,8 @@ type WindowCard struct {
 func (c WindowCard) Title() string {
 	return fmt.Sprintf("%d: %s", c.window.Index, c.window.Name)
 }
+
+func (c WindowCard) Key() string { return fmt.Sprint(c.window.Index) }
 
 func (c WindowCard) Subtitle() string {
 	info := fmt.Sprintf("%d pane(s)", c.window.PaneCount)
@@ -64,6 +68,8 @@ type PaneCard struct {
 func (c PaneCard) Title() string {
 	return fmt.Sprintf("Pane %d", c.pane.Index)
 }
+
+func (c PaneCard) Key() string { return fmt.Sprint(c.pane.Index) }
 
 func (c PaneCard) Subtitle() string {
 	dir := c.pane.WorkingDir

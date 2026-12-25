@@ -172,7 +172,10 @@ func (m *Model) submitDialog() (tea.Model, tea.Cmd) {
 		m.config.RenameSessionState(oldName, name)
 		m.saveState()
 		m.setStatus("Renamed to: " + name)
-		return m.refreshSessions()
+		_ = m.loadSessions()
+		m.applyFilter()
+		m.focusSession(name)
+		return m, m.syncPreview()
 
 	case dialogKillSession:
 		if d.SelectedIdx != 0 {
@@ -270,6 +273,9 @@ func (m *Model) handleFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if q := m.filterInput.Value(); q != m.filterQuery {
 		m.filterQuery = q
 		m.applyFilter()
+		if !m.isListView() {
+			m.activeGrid().SetFocusIndex(0)
+		}
 		cmd = tea.Batch(cmd, m.syncPreview())
 	}
 	return m, cmd
@@ -288,11 +294,13 @@ func (m *Model) handleBack() (tea.Model, tea.Cmd) {
 	case m.currentMode == ModePaneGrid:
 		m.resetFilter()
 		m.currentMode = ModeWindowGrid
+		m.applyFilter()
 		m.applyLayout()
 		return m, m.syncPreview()
 	case m.currentMode == ModeWindowGrid:
 		m.resetFilter()
 		m.currentMode = ModeSessionGrid
+		m.applyFilter()
 		m.applyLayout()
 		return m, m.syncPreview()
 	default:
@@ -333,6 +341,7 @@ func (m *Model) handleConfirm() (tea.Model, tea.Cmd) {
 					m.setStatusError(err.Error())
 					return m, nil
 				}
+				m.paneGrid.FocusFresh(isActiveCard)
 				m.resetFilter()
 				m.currentMode = ModePaneGrid
 				m.applyLayout()
@@ -342,6 +351,7 @@ func (m *Model) handleConfirm() (tea.Model, tea.Cmd) {
 		if err := m.loadWindows(card.session.Name); err != nil {
 			m.setStatusError(err.Error())
 		} else {
+			m.windowGrid.FocusFresh(isActiveCard)
 			m.resetFilter()
 			m.currentMode = ModeWindowGrid
 			m.applyLayout()
@@ -365,6 +375,7 @@ func (m *Model) handleConfirm() (tea.Model, tea.Cmd) {
 		if err := m.loadPanes(m.currentSess, card.window.Index); err != nil {
 			m.setStatusError(err.Error())
 		} else {
+			m.paneGrid.FocusFresh(isActiveCard)
 			m.resetFilter()
 			m.currentMode = ModePaneGrid
 			m.applyLayout()
@@ -376,6 +387,19 @@ func (m *Model) handleConfirm() (tea.Model, tea.Cmd) {
 		return m.handleQuickSwap()
 	}
 	return m, nil
+}
+
+// isActiveCard reports whether a card is the window or pane tmux has active in
+// its parent, which is where a drill-in starts the cursor: switching to the
+// parent lands there too.
+func isActiveCard(item GridItem) bool {
+	switch c := item.(type) {
+	case WindowCard:
+		return c.window.Active
+	case PaneCard:
+		return c.pane.Active
+	}
+	return false
 }
 
 // switchTo moves the client onto the target. Selecting a pane only changes

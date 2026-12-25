@@ -96,14 +96,12 @@ func (m *Model) rebuildTree() {
 		return
 	}
 	// The node is gone: filtered out, folded away or killed. Fall back to its
-	// session, then to the top, rather than leaving the cursor on whatever
-	// row happens to have inherited the old position.
-	if m.tree.FocusRowWhere(func(r TreeRow) bool {
+	// session, which keeps the cursor in the same place for a window or pane.
+	// When the session itself is gone, SetRows has already left the cursor at
+	// the old position, now held by the row after it, as the grid does.
+	m.tree.FocusRowWhere(func(r TreeRow) bool {
 		return r.Kind == NodeSession && r.Session == focusSession
-	}) {
-		return
-	}
-	m.tree.SetFocusIndex(0)
+	})
 }
 
 // windowsOf returns a session's windows in display order: the saved manual
