@@ -140,7 +140,7 @@ Marks are saved, so they survive restarts. Keys already bound to a command are r
 
 tswitch looks for this file next to the binary first (for example `~/go/bin/tswitch-config.json`), then at `~/.tswitch/tswitch-config.json`. The first one found wins, and if there is none, tswitch runs on defaults.
 
-A complete example listing every option ships with the source: [`tswitch-config.json`](./tswitch-config.json). Save it as `~/.tswitch/tswitch-config.json` and any tswitch on your machine picks it up.
+A complete example listing every option ships with the source: [`example.tswitch-config.json`](./example.tswitch-config.json). Save it as `~/.tswitch/tswitch-config.json` and any tswitch on your machine picks it up. It carries the `example.` prefix so that a tswitch built and run inside the source tree does not load it in place of your own file.
 
 **`keys`** rebinds any command. Names: `move_up`, `move_down`, `move_left`, `move_right`, `confirm`, `quick_swap`, `direct_switch`, `back`, `start_mark`, `new`, `rename`, `kill`, `cut`, `paste`, `tag`, `reorder_up`, `reorder_down`, `reorder_left`, `reorder_right`, `toggle_view`, `cycle_sort`, `toggle_preview`, `toggle_help`, `filter`, `quit`, `browse_dirs`.
 
